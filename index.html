@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>apu⁷mr OS — المتصفح الذكي وبيئة التركيز</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg-base: #06080e;
+      --aura-1: rgba(56, 189, 248, 0.24);
+      --aura-2: rgba(129, 140, 248, 0.22);
+      --aura-3: rgba(16, 185, 129, 0.14);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-glow: rgba(56, 189, 248, 0.36);
+      --glass-bg: rgba(13, 18, 30, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.09);
+      --glass-hover: rgba(255, 255, 255, 0.18);
+      --glass-blur: 20px;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    [data-theme="royal"] {
+      --bg-base: #08070b;
+      --aura-1: rgba(245, 158, 11, 0.24);
+      --aura-2: rgba(217, 119, 6, 0.18);
+      --aura-3: rgba(168, 85, 247, 0.14);
+      --accent: #fbbf24;
+      --accent-soft: rgba(251, 191, 36, 0.14);
+      --accent-glow: rgba(251, 191, 36, 0.34);
+      --glass-bg: rgba(20, 17, 24, 0.64);
+    }
+
+    [data-theme="aurora"] {
+      --bg-base: #050a09;
+      --aura-1: rgba(16, 185, 129, 0.24);
+      --aura-2: rgba(6, 182, 212, 0.20);
+      --aura-3: rgba(139, 92, 246, 0.16);
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.14);
+      --accent-glow: rgba(52, 211, 153, 0.34);
+      --glass-bg: rgba(10, 22, 20, 0.62);
+    }
+
+    [data-theme="crimson"] {
+      --bg-base: #0a0507;
+      --aura-1: rgba(244, 63, 94, 0.24);
+      --aura-2: rgba(190, 24, 93, 0.18);
+      --aura-3: rgba(249, 115, 22, 0.12);
+      --accent: #fb7185;
+      --accent-soft: rgba(251, 113, 133, 0.14);
+      --accent-glow: rgba(251, 113, 133, 0.36);
+      --glass-bg: rgba(24, 12, 16, 0.64);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease;
+    }
+
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* Animated Mesh Gradient + Starfield */
+    .mesh-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #starfieldCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.55;
+      transition: opacity 0.4s ease;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.92;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+      transition: background 0.5s ease;
+    }
+
+    .orb-1 {
+      width: 560px;
+      height: 560px;
+      top: -150px;
+      right: -120px;
+      background: radial-gradient(circle, var(--aura-1), transparent 70%);
+    }
+
+    .orb-2 {
+      width: 500px;
+      height: 500px;
+      bottom: -140px;
+      left: -120px;
+      background: radial-gradient(circle, var(--aura-2), transparent 70%);
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: 400px;
+      height: 400px;
+      top: 40%;
+      left: 35%;
+      background: radial-gradient(circle, var(--aura-3), transparent 70%);
+      animation-delay: -12s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(34px, -28px) scale(1.07); }
+      100% { transform: translate(-24px, 28px) scale(0.95); }
+    }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.024) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 88%);
+    }
+
+    /* Pro Glass Bento Card */
+    .bento-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .bento-card:hover {
+      border-color: var(--glass-hover);
+    }
+
+    .bm-card {
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .bm-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px -6px var(--accent-glow);
+    }
+
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-soft-bg { background-color: var(--accent-soft); }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #06080d;
+      font-weight: 700;
+      box-shadow: 0 4px 20px var(--accent-glow);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-accent:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--text-main);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+
+    .modal-backdrop {
+      background: rgba(4, 6, 12, 0.76);
+      backdrop-filter: blur(12px);
+    }
+
+    .ring-progress {
+      transition: stroke-dashoffset 0.5s linear, stroke 0.3s ease;
+    }
+
+    /* Zen Mode */
+    body.zen-active .zen-hide {
+      display: none !important;
+    }
+    body.zen-active #timerCard {
+      grid-column: span 12 / span 12 !important;
+      max-width: 520px;
+      margin: 2rem auto;
+      width: 100%;
+    }
+  </style>
+  <meta name="theme-color" content="#06080e" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+</head>
+<body class="antialiased selection:bg-sky-400/30">
+  <!-- Background -->
+  <div class="mesh-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <canvas id="starfieldCanvas"></canvas>
+  <div class="grid-overlay"></div>
+
+  <!-- Main Shell -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col gap-4">
+
+    <!-- Top OS Navigation Bar -->
+    <header class="bento-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + User -->
+      <div class="flex items-center gap-3">
+        <button id="openProfileBtn" class="relative w-11 h-11 rounded-2xl accent-soft-bg border border-white/15 flex items-center justify-center shadow-inner overflow-hidden group hover:border-white/35 transition shrink-0" title="تعديل الملف الشخصي والصورة">
+          <img id="headerAvatarImg" src="" alt="الصورة الشخصية" class="hidden w-full h-full object-cover" />
+          <img id="headerAvatarIcon" src="data:image/png;base64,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" alt="APU7MR Logo" class="w-full h-full object-cover" />
+          <span class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+            <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+          </span>
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base tracking-tight" dir="ltr">apu⁷mr</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full accent-soft-bg accent-text border border-white/10 tracking-wider">OS PRO</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+            <span id="greetingText">أهلاً بيك</span>
+            <span id="ageBadge" class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-300 border border-white/5"></span>
+            <span id="bioBadge" class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-slate-300 border border-white/5"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workspaces Switcher -->
+      <div class="zen-hide flex items-center bg-black/35 p-1 rounded-xl border border-white/10" role="tablist" aria-label="مساحات العمل">
+        <button data-ws="study" class="ws-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+          <span>المذاكرة</span>
+        </button>
+        <button data-ws="dev" class="ws-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+          <span>البرمجة</span>
+        </button>
+        <button data-ws="chill" class="ws-btn px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+          <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
+          <span>الراحة</span>
+        </button>
+      </div>
+
+      <!-- Quick OS Controls -->
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex flex-col items-end pl-2 border-l border-white/10">
+          <span id="liveClock" class="text-sm font-bold font-mono-code tracking-tight">00:00</span>
+          <span id="liveDate" class="text-[11px] text-slate-400">---</span>
+        </div>
+
+        <button id="installAppBtn" class="zen-hide btn-accent px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5" title="تثبيت apu⁷mr OS كتطبيق على جهازك">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">تثبيت التطبيق</span>
+        </button>
+
+        <button id="zenModeBtn" class="btn-glass px-2.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5" title="وضع التركيز الكامل (Zen Mode)">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 accent-text"></i>
+          <span class="hidden sm:inline" id="zenLabel">Zen</span>
+        </button>
+
+        <button id="openCmdBtn" class="zen-hide btn-glass px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2" title="لوحة الأوامر (Ctrl+K)">
+          <i data-lucide="command" class="w-3.5 h-3.5 accent-text"></i>
+          <span class="hidden sm:inline">أوامر سريعة</span>
+          <kbd class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 font-mono-code">Ctrl+K</kbd>
+        </button>
+
+        <button id="openCountdownBtn" class="zen-hide btn-glass px-2.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5" title="العدّاد التنازلي للامتحان أو الهدف">
+          <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="headerCountdownText" class="hidden xl:inline font-mono-code">هدفك القادم</span>
+        </button>
+
+        <button id="openCalcBtn" class="zen-hide btn-glass p-2 rounded-xl" title="آلة حاسبة سريعة (Alt+C)">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+        </button>
+
+        <button id="openThemeBtn" class="zen-hide btn-glass p-2 rounded-xl" title="استوديو الثيمات">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+        </button>
+
+        <button id="openBackupBtn" class="zen-hide btn-glass p-2 rounded-xl" title="النسخ الاحتياطي">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i>
+        </button>
+
+        <button id="openShortcutsBtn" class="zen-hide btn-glass p-2 rounded-xl" title="اختصارات الكيبورد">
+          <i data-lucide="help-circle" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hero Omnibox (Multi-Engine Browser Search + History Dropdown) -->
+    <section class="zen-hide bento-card p-4 sm:p-5 relative z-20">
+      <form id="omniForm" class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap" id="enginePills">
+            <button type="button" data-engine="google" class="engine-pill px-3 py-1 rounded-full text-xs font-semibold transition">Google</button>
+            <button type="button" data-engine="youtube" class="engine-pill px-3 py-1 rounded-full text-xs font-semibold transition">YouTube</button>
+            <button type="button" data-engine="github" class="engine-pill px-3 py-1 rounded-full text-xs font-semibold transition">GitHub</button>
+            <button type="button" data-engine="wikipedia" class="engine-pill px-3 py-1 rounded-full text-xs font-semibold transition">Wikipedia</button>
+            <button type="button" data-engine="mdn" class="engine-pill px-3 py-1 rounded-full text-xs font-semibold transition">MDN Docs</button>
+          </div>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">اختصارات: <code class="text-slate-300 font-mono-code">yt:</code> • <code class="text-slate-300 font-mono-code">gh:</code> • <code class="text-slate-300 font-mono-code">g:</code> • <code class="text-slate-300 font-mono-code">w:</code></span>
+        </div>
+
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute right-4 pointer-events-none"></i>
+          <input
+            id="omniInput"
+            type="text"
+            autocomplete="off"
+            placeholder="ابحث في الويب أو اكتب رابط مباشر (مثال: yt: python tutorial)..."
+            class="w-full bg-black/40 border border-white/10 focus:border-white/30 rounded-2xl py-3.5 pr-12 pl-28 text-sm sm:text-base text-white placeholder-slate-400 outline-none transition shadow-inner"
+          />
+          <button type="submit" class="btn-accent absolute left-2 px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5">
+            <span>انطلق</span>
+            <i data-lucide="arrow-up-left" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Search History Dropdown -->
+          <div id="searchHistoryDropdown" class="hidden absolute top-full right-0 left-0 mt-2 bento-card p-2 z-30 shadow-2xl">
+            <div class="flex items-center justify-between px-2.5 py-1 text-[11px] text-slate-400">
+              <span>عمليات البحث الأخيرة</span>
+              <button type="button" id="clearHistoryBtn" class="hover:text-rose-400 transition">مسح السجل</button>
+            </div>
+            <div id="searchHistoryList" class="flex flex-col gap-1 mt-1"></div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Bento Grid Main Workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+      <!-- Card 1: Focus Pomodoro + Web Audio Mixer (4 cols) -->
+      <section id="timerCard" class="lg:col-span-4 bento-card p-5 flex flex-col justify-between gap-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="timer" class="w-4 h-4 accent-text"></i>
+            <h2 class="font-bold text-sm">مؤقت التركيز</h2>
+          </div>
+          <div class="flex items-center gap-1 bg-black/35 p-1 rounded-lg border border-white/5 text-[11px]">
+            <button data-pomo="focus" class="pomo-mode-btn px-2 py-1 rounded-md font-semibold transition">تركيز</button>
+            <button data-pomo="short" class="pomo-mode-btn px-2 py-1 rounded-md font-semibold transition">راحة</button>
+            <button data-pomo="long" class="pomo-mode-btn px-2 py-1 rounded-md font-semibold transition">طويلة</button>
+          </div>
+        </div>
+
+        <!-- Circular Timer -->
+        <div class="flex flex-col items-center justify-center py-1 relative">
+          <svg class="w-44 h-44 -rotate-90" viewBox="0 0 160 160">
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8" />
+            <circle id="timerRing" cx="80" cy="80" r="70" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="439.82" stroke-dashoffset="0" class="ring-progress" />
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="timerDisplay" class="text-4xl font-extrabold font-mono-code tracking-tight">25:00</span>
+            <span id="timerStatus" class="text-xs text-slate-400 mt-1">جاهز للبدء</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2">
+          <button id="timerToggleBtn" class="btn-accent px-5 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>ابدأ</span>
+          </button>
+          <button id="timerResetBtn" class="btn-glass px-3.5 py-2.5 rounded-xl text-xs flex items-center gap-1" title="إعادة ضبط">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+          <div class="px-3 py-2 rounded-xl bg-black/35 border border-white/10 text-xs flex items-center gap-1.5" title="عدد جلسات التركيز المكتملة">
+            <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span id="sessionsCount" class="font-bold font-mono-code">0</span>
+          </div>
+        </div>
+
+        <!-- Focus Sound Mixer (Web Audio API) -->
+        <div class="pt-3 border-t border-white/10 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300 font-semibold flex items-center gap-1.5">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5 accent-text"></i>
+              أصوات الطبيعة (تسجيل حقيقي)
+            </span>
+            <span id="soundLabel" class="text-[11px] text-slate-400">صامت</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-sound="off" class="sound-btn py-1.5 rounded-lg text-[11px] font-medium border border-white/10 transition">إيقاف</button>
+            <button data-sound="rain" class="sound-btn py-1.5 rounded-lg text-[11px] font-medium border border-white/10 transition">مطر</button>
+            <button data-sound="birds" class="sound-btn py-1.5 rounded-lg text-[11px] font-medium border border-white/10 transition">عصافير</button>
+            <button data-sound="waves" class="sound-btn py-1.5 rounded-lg text-[11px] font-medium border border-white/10 transition">أمواج</button>
+          </div>
+          <input id="soundVolume" type="range" min="0" max="1" step="0.05" value="0.55" class="w-full accent-sky-400 h-1.5 bg-white/10 rounded-lg cursor-pointer" aria-label="مستوى صوت التركيز" />
+          <audio id="natureAudio" loop preload="none"></audio>
+        </div>
+      </section>
+
+      <!-- Card 2: Quick Launchpad / Custom Bookmarks + Pro Stats Bar (8 cols) -->
+      <section class="zen-hide lg:col-span-8 bento-card p-5 flex flex-col justify-between gap-4">
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-4 h-4 accent-text"></i>
+              <h2 class="font-bold text-sm">منصة الإطلاق السريع</h2>
+              <span id="wsBadge" class="text-[11px] px-2.5 py-0.5 rounded-full accent-soft-bg accent-text border border-white/10">المذاكرة</span>
+            </div>
+            <button id="openAddBookmarkBtn" class="btn-glass px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5 accent-text"></i>
+              <span>إضافة رابط</span>
+            </button>
+          </div>
+
+          <div id="bookmarksGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <!-- Rendered dynamically with favicons -->
+          </div>
+        </div>
+
+        <!-- Pro Analytics & Daily Focus Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/10">
+          <div class="bg-black/30 border border-white/5 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400">إجمالي التركيز</div>
+              <div id="statFocusMins" class="text-lg font-extrabold font-mono-code accent-text mt-0.5">0 د</div>
+            </div>
+            <div class="w-9 h-9 rounded-xl accent-soft-bg flex items-center justify-center">
+              <i data-lucide="zap" class="w-4 h-4 accent-text"></i>
+            </div>
+          </div>
+
+          <div class="bg-black/30 border border-white/5 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400">إنجاز المهام</div>
+              <div id="statTaskRate" class="text-lg font-extrabold font-mono-code text-emerald-400 mt-0.5">0%</div>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+          </div>
+
+          <div class="bg-black/30 border border-white/5 rounded-2xl p-3 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+              <span>نشاط الأسبوع</span>
+              <span class="accent-text font-semibold">مستمر</span>
+            </div>
+            <div class="flex items-end gap-1.5 h-6" id="weeklyBars">
+              <div class="flex-1 bg-white/10 rounded-sm h-2"></div>
+              <div class="flex-1 bg-white/15 rounded-sm h-3"></div>
+              <div class="flex-1 bg-white/25 rounded-sm h-4"></div>
+              <div class="flex-1 bg-white/20 rounded-sm h-3"></div>
+              <div class="flex-1 bg-white/35 rounded-sm h-5"></div>
+              <div class="flex-1 bg-white/25 rounded-sm h-4"></div>
+              <div class="flex-1 accent-bg rounded-sm h-6"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Daily Tasks & Study Streak (5 cols) -->
+      <section class="zen-hide lg:col-span-5 bento-card p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="check-square" class="w-4 h-4 accent-text"></i>
+            <h2 class="font-bold text-sm">مهام اليوم</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="taskProgressText" class="text-xs text-slate-400 font-mono-code">0/0</span>
+            <div class="w-16 h-2 rounded-full bg-white/10 overflow-hidden">
+              <div id="taskProgressBar" class="h-full accent-bg transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <form id="taskForm" class="flex gap-2">
+          <input id="taskInput" type="text" placeholder="أضف مهمة مذاكرة أو برمجة..." class="flex-1 bg-black/35 border border-white/10 focus:border-white/30 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-400 outline-none" />
+          <button type="submit" class="btn-accent px-3.5 py-2 rounded-xl text-xs flex items-center gap-1">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="flex items-center gap-1.5 text-[11px]">
+          <button data-tfilter="all" class="tfilter-btn px-2.5 py-1 rounded-lg font-medium transition">الكل</button>
+          <button data-tfilter="active" class="tfilter-btn px-2.5 py-1 rounded-lg font-medium transition">قيد التنفيذ</button>
+          <button data-tfilter="done" class="tfilter-btn px-2.5 py-1 rounded-lg font-medium transition">المكتمل</button>
+        </div>
+
+        <ul id="tasksList" class="flex flex-col gap-2 max-h-64 overflow-y-auto pl-1">
+          <!-- Rendered dynamically -->
+        </ul>
+      </section>
+
+      <!-- Card 4: Code Snippets Vault + Smart Flashcards Tabs (7 cols) -->
+      <section class="zen-hide lg:col-span-7 bento-card p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-black/35 p-1 rounded-xl border border-white/10">
+            <button id="tabVaultBtn" data-c4tab="vault" class="c4-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+              <span>خزنة الأكواد</span>
+            </button>
+            <button id="tabFlashBtn" data-c4tab="flash" class="c4-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span>بطاقات المراجعة</span>
+            </button>
+          </div>
+          <div id="vaultControls" class="flex items-center gap-2">
+            <input id="snippetSearch" type="text" placeholder="بحث في الخزنة..." class="bg-black/35 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none w-32 sm:w-40" />
+            <button id="openAddSnippetBtn" class="btn-glass px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5 accent-text"></i>
+              <span>جديد</span>
+            </button>
+          </div>
+          <div id="flashControls" class="hidden items-center gap-2">
+            <span id="flashCounter" class="text-[11px] font-mono-code text-slate-400">1/3</span>
+            <button id="openAddFlashBtn" class="btn-glass px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5 accent-text"></i>
+              <span>بطاقة جديدة</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Vault View -->
+        <div id="snippetsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pl-1">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Flashcards View -->
+        <div id="flashcardsView" class="hidden flex-col justify-between gap-3 flex-1">
+          <button id="flashCardBox" type="button" class="w-full min-h-[155px] bg-black/35 hover:bg-black/45 border border-white/15 rounded-2xl p-5 flex flex-col items-center justify-center text-center gap-2 transition cursor-pointer relative">
+            <span id="flashSideBadge" class="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-md accent-soft-bg accent-text">السؤال / الكلمة</span>
+            <div id="flashCardContent" class="text-base sm:text-lg font-bold text-white leading-relaxed px-2"></div>
+            <span class="text-[11px] text-slate-400 mt-1">اضغط على البطاقة لقلبها وعرض الإجابة</span>
+          </button>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="flashPrevBtn" class="btn-glass px-3 py-1.5 rounded-xl text-xs">السابق</button>
+              <button id="flashNextBtn" class="btn-glass px-3 py-1.5 rounded-xl text-xs">التالي</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="flashMasterBtn" class="btn-accent px-3 py-1.5 rounded-xl text-xs flex items-center gap-1">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>حفظتها</span>
+              </button>
+              <button id="flashDelBtn" class="btn-glass p-1.5 rounded-xl text-rose-300 hover:bg-rose-500/20" title="حذف البطاقة">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 5: Quran Calm Player & Study Duas Panel (12 cols) -->
+      <section class="zen-hide lg:col-span-12 bento-card p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Quran Calm Player (6 cols) -->
+        <div class="lg:col-span-6 flex flex-col justify-between gap-4 lg:pl-5 lg:border-l border-white/10">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i data-lucide="book-open-check" class="w-4 h-4 accent-text"></i>
+              <h2 class="font-bold text-sm">سكينة القرآن للمذاكرة</h2>
+            </div>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full accent-soft-bg accent-text border border-white/10">مشاري العفاسي • هادئ</span>
+          </div>
+
+          <!-- Surah Selector Pills -->
+          <div id="surahList" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Audio Controls Bar -->
+          <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button id="quranPlayBtn" class="btn-accent w-10 h-10 rounded-xl flex items-center justify-center shrink-0" title="تشغيل / إيقاف">
+                  <i data-lucide="play" class="w-4 h-4"></i>
+                </button>
+                <div class="min-w-0">
+                  <div id="quranCurrentTitle" class="text-xs sm:text-sm font-bold text-white truncate">سورة الشرح</div>
+                  <div id="quranStatusText" class="text-[11px] text-slate-400">اضغط تشغيل للاستماع بهدوء</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="quranLoopBtn" class="btn-glass p-2 rounded-xl text-slate-400" title="تكرار السورة">
+                  <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                </button>
+                <span id="quranTime" class="text-[11px] font-mono-code text-slate-400" dir="ltr">00:00</span>
+              </div>
+            </div>
+
+            <input id="quranSeek" type="range" min="0" max="100" value="0" class="w-full accent-sky-400 h-1.5 bg-white/10 rounded-lg cursor-pointer" aria-label="شريط تقدم التلاوة" />
+
+            <div class="flex items-center gap-2">
+              <i data-lucide="volume-1" class="w-3.5 h-3.5 text-slate-400"></i>
+              <input id="quranVolume" type="range" min="0" max="1" step="0.05" value="0.55" class="w-28 accent-sky-400 h-1 bg-white/10 rounded-lg cursor-pointer" aria-label="مستوى صوت القرآن" />
+            </div>
+            <audio id="quranAudio" preload="none"></audio>
+          </div>
+        </div>
+
+        <!-- Study Duas Panel (6 cols) -->
+        <div class="lg:col-span-6 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 accent-text"></i>
+              <h2 class="font-bold text-sm">أدعية المذاكرة والنسيان</h2>
+            </div>
+            <button id="copyDuaBtn" class="btn-glass px-2.5 py-1 rounded-xl text-[11px] flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3 h-3 accent-text"></i>
+              <span>نسخ الدعاء</span>
+            </button>
+          </div>
+
+          <!-- Dua Category Tabs -->
+          <div id="duaTabs" class="flex flex-wrap gap-1.5">
+            <!-- Rendered dynamically -->
+          </div>
+
+          <!-- Active Dua Box -->
+          <div class="bg-black/35 border border-white/10 rounded-2xl p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+            <p id="duaText" class="text-sm sm:text-base leading-loose text-slate-100 font-medium"></p>
+            <div class="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] text-slate-400">
+              <span id="duaTitleLabel" class="accent-text font-semibold"></span>
+              <div class="flex items-center gap-1.5">
+                <button id="prevDuaBtn" class="btn-glass px-2.5 py-1 rounded-lg hover:text-white">السابق</button>
+                <button id="nextDuaBtn" class="btn-glass px-2.5 py-1 rounded-lg hover:text-white">التالي</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- Developer & School Credit Footer -->
+    <footer class="zen-hide text-center py-3 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-center gap-1.5">
+      <span>هذا النظام مصمم ومطور بفخر بواسطة: <strong class="accent-text" dir="ltr">Apu⁷mr</strong></span>
+      <span class="hidden sm:inline opacity-40">•</span>
+      <span>مدرسة الشهيد أحمد مالك • النسخة الاحترافية</span>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bento-card text-xs sm:text-sm font-semibold flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 translate-y-3">
+    <i data-lucide="check-circle-2" class="w-4 h-4 accent-text"></i>
+    <span id="toastMsg">تم الحفظ</span>
+  </div>
+
+  <!-- Modal: Command Palette (Ctrl+K) -->
+  <div id="cmdModal" class="fixed inset-0 z-50 modal-backdrop hidden items-start justify-center pt-20 px-4">
+    <div class="bento-card w-full max-w-lg overflow-hidden shadow-2xl">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
+        <i data-lucide="command" class="w-4 h-4 accent-text"></i>
+        <input id="cmdInput" type="text" placeholder="اكتب أمر، اسم ثيم، مساحة عمل، أو اسم رابط..." class="flex-1 bg-transparent text-sm text-white placeholder-slate-400 outline-none" />
+        <button data-close-modal="cmdModal" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-white/5">ESC</button>
+      </div>
+      <div id="cmdResults" class="max-h-72 overflow-y-auto p-2 flex flex-col gap-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Theme Studio -->
+  <div id="themeModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="palette" class="w-4 h-4 accent-text"></i>
+          استوديو الثيمات والمظهر
+        </h3>
+        <button data-close-modal="themeModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-set-theme="cyber" class="theme-choice p-3 rounded-xl border border-white/10 bg-slate-900/80 text-right hover:border-sky-400 transition">
+          <div class="w-full h-3 rounded-full bg-gradient-to-l from-sky-400 to-indigo-500 mb-2"></div>
+          <div class="text-xs font-bold">Obsidian Cyber</div>
+          <div class="text-[10px] text-slate-400">سماوي ليلي</div>
+        </button>
+        <button data-set-theme="royal" class="theme-choice p-3 rounded-xl border border-white/10 bg-stone-900/80 text-right hover:border-amber-400 transition">
+          <div class="w-full h-3 rounded-full bg-gradient-to-l from-amber-400 to-orange-500 mb-2"></div>
+          <div class="text-xs font-bold">Royal Gold</div>
+          <div class="text-[10px] text-slate-400">ذهبي ملكي</div>
+        </button>
+        <button data-set-theme="aurora" class="theme-choice p-3 rounded-xl border border-white/10 bg-emerald-950/80 text-right hover:border-emerald-400 transition">
+          <div class="w-full h-3 rounded-full bg-gradient-to-l from-emerald-400 to-teal-500 mb-2"></div>
+          <div class="text-xs font-bold">Aurora Glass</div>
+          <div class="text-[10px] text-slate-400">زمردي هادئ</div>
+        </button>
+        <button data-set-theme="crimson" class="theme-choice p-3 rounded-xl border border-white/10 bg-rose-950/80 text-right hover:border-rose-400 transition">
+          <div class="w-full h-3 rounded-full bg-gradient-to-l from-rose-400 to-pink-600 mb-2"></div>
+          <div class="text-xs font-bold">Crimson Night</div>
+          <div class="text-[10px] text-slate-400">قرمزي جريء</div>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-3 pt-2 border-t border-white/10">
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-xs">
+            <span>درجة ضبابية الزجاج (Blur)</span>
+            <span id="blurValLabel" class="font-mono-code accent-text">20px</span>
+          </div>
+          <input id="blurSlider" type="range" min="4" max="32" value="20" class="w-full accent-sky-400 cursor-pointer" />
+        </div>
+
+        <label class="flex items-center justify-between text-xs cursor-pointer">
+          <span>تفعيل خلفية النجوم المتحركة</span>
+          <input id="starfieldToggle" type="checkbox" checked class="w-4 h-4 accent-sky-400 cursor-pointer" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Keyboard Shortcuts -->
+  <div id="shortcutsModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="keyboard" class="w-4 h-4 accent-text"></i>
+          اختصارات apu⁷mr OS السريعة
+        </h3>
+        <button data-close-modal="shortcutsModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex flex-col gap-2 text-xs">
+        <div class="flex justify-between py-2 border-b border-white/5">
+          <span class="text-slate-300">فتح لوحة الأوامر السريعة</span>
+          <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono-code">Ctrl + K</kbd>
+        </div>
+        <div class="flex justify-between py-2 border-b border-white/5">
+          <span class="text-slate-300">تفعيل / إغلاق وضع التركيز (Zen)</span>
+          <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono-code">Alt + Z</kbd>
+        </div>
+        <div class="flex justify-between py-2 border-b border-white/5">
+          <span class="text-slate-300">بحث سريع في YouTube / GitHub</span>
+          <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono-code">yt: / gh:</kbd>
+        </div>
+        <div class="flex justify-between py-2">
+          <span class="text-slate-300">إغلاق أي نافذة مفتوحة</span>
+          <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono-code">ESC</kbd>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Profile / Onboarding -->
+  <div id="profileModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="user-circle" class="w-4 h-4 accent-text"></i>
+          تخصيص ملفك الشخصي
+        </h3>
+        <button data-close-modal="profileModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="profileForm" class="flex flex-col gap-3.5">
+        <div class="flex items-center gap-3.5">
+          <div class="w-16 h-16 rounded-2xl accent-soft-bg border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+            <img id="previewAvatarImg" src="" alt="معاينة الصورة" class="hidden w-full h-full object-cover" />
+            <i id="previewAvatarIcon" data-lucide="user" class="w-7 h-7 accent-text"></i>
+          </div>
+          <div class="flex flex-col gap-1.5 flex-1">
+            <div class="flex flex-wrap gap-2">
+              <label class="btn-glass px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5 accent-text"></i>
+                <span>رفع صورة من جهازك</span>
+                <input id="profileAvatarFile" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button type="button" id="removeAvatarBtn" class="btn-glass px-2.5 py-1.5 rounded-xl text-xs text-rose-300 hover:text-rose-200">مسح</button>
+            </div>
+            <input id="profileAvatarUrl" type="url" placeholder="أو الصق رابط صورة مباشر (https://...)" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white outline-none" dir="ltr" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="text-xs text-slate-300 block mb-1">اسمك</label>
+            <input id="profileNameInput" type="text" placeholder="مثال: أسامة" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">السن</label>
+            <input id="profileAgeInput" type="number" min="5" max="99" placeholder="16" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 block mb-1">حالتك أو نبذة قصيرة (تظهر بجانب اسمك)</label>
+          <input id="profileBioInput" type="text" maxlength="40" placeholder="مثال: مبرمج ويب • وضع التركيز" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <button type="submit" class="btn-accent py-2.5 rounded-xl text-xs">حفظ الملف الشخصي</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Bookmark -->
+  <div id="bookmarkModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-sm p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">إضافة رابط سريع</h3>
+        <button data-close-modal="bookmarkModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="bookmarkForm" class="flex flex-col gap-3">
+        <input id="bmTitle" type="text" required placeholder="اسم الموقع (مثال: GitHub)" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        <input id="bmUrl" type="url" required placeholder="https://github.com" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" dir="ltr" />
+        <select id="bmWs" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none">
+          <option value="study">مساحة المذاكرة</option>
+          <option value="dev">مساحة البرمجة</option>
+          <option value="chill">مساحة الراحة</option>
+        </select>
+        <button type="submit" class="btn-accent py-2.5 rounded-xl text-xs">إضافة للمنصة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Snippet / Note -->
+  <div id="snippetModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">إضافة كود أو ملاحظة للخزنة</h3>
+        <button data-close-modal="snippetModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="snippetForm" class="flex flex-col gap-3">
+        <div class="flex gap-2">
+          <input id="snTitle" type="text" required placeholder="العنوان (مثال: دالة Python سريعة)" class="flex-1 bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+          <input id="snTag" type="text" required placeholder="التصنيف (Python)" class="w-28 bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        </div>
+        <textarea id="snBody" rows="4" required placeholder="اكتب الكود أو الكلمة ومعناها هنا..." class="w-full bg-black/35 border border-white/10 rounded-xl p-3 text-xs sm:text-sm font-mono-code text-white outline-none"></textarea>
+        <button type="submit" class="btn-accent py-2.5 rounded-xl text-xs">حفظ في الخزنة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Backup Export/Import -->
+  <div id="backupModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">النسخ الاحتياطي والاستعادة</h3>
+        <button data-close-modal="backupModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">احفظ كل روابطك ومهامك وأكوادك في ملف JSON عشان تقدر تسترجعها على أي جهاز تاني بسهولة.</p>
+      <div class="flex flex-wrap gap-2">
+        <button id="exportJsonBtn" class="btn-accent flex-1 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>تحميل نسخة JSON</span>
+        </button>
+        <label class="btn-glass flex-1 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>استيراد ملف JSON</span>
+          <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Modal: Quick Calculator -->
+  <div id="calcModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-xs p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="calculator" class="w-4 h-4 accent-text"></i>
+          آلة حاسبة سريعة
+        </h3>
+        <button data-close-modal="calcModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="bg-black/45 border border-white/10 rounded-xl p-3 text-left font-mono-code" dir="ltr">
+        <div id="calcExpr" class="text-[11px] text-slate-400 min-h-[16px] truncate"></div>
+        <div id="calcDisplay" class="text-2xl font-bold text-white truncate mt-0.5">0</div>
+      </div>
+      <div id="calcKeys" class="grid grid-cols-4 gap-2 font-mono-code" dir="ltr">
+        <button data-ck="C" class="btn-glass py-2.5 rounded-xl text-xs font-bold text-rose-300">C</button>
+        <button data-ck="DEL" class="btn-glass py-2.5 rounded-xl text-xs font-bold text-amber-300">⌫</button>
+        <button data-ck="%" class="btn-glass py-2.5 rounded-xl text-xs font-bold accent-text">%</button>
+        <button data-ck="/" class="btn-glass py-2.5 rounded-xl text-xs font-bold accent-text">÷</button>
+        <button data-ck="7" class="btn-glass py-2.5 rounded-xl text-sm font-bold">7</button>
+        <button data-ck="8" class="btn-glass py-2.5 rounded-xl text-sm font-bold">8</button>
+        <button data-ck="9" class="btn-glass py-2.5 rounded-xl text-sm font-bold">9</button>
+        <button data-ck="*" class="btn-glass py-2.5 rounded-xl text-xs font-bold accent-text">×</button>
+        <button data-ck="4" class="btn-glass py-2.5 rounded-xl text-sm font-bold">4</button>
+        <button data-ck="5" class="btn-glass py-2.5 rounded-xl text-sm font-bold">5</button>
+        <button data-ck="6" class="btn-glass py-2.5 rounded-xl text-sm font-bold">6</button>
+        <button data-ck="-" class="btn-glass py-2.5 rounded-xl text-xs font-bold accent-text">−</button>
+        <button data-ck="1" class="btn-glass py-2.5 rounded-xl text-sm font-bold">1</button>
+        <button data-ck="2" class="btn-glass py-2.5 rounded-xl text-sm font-bold">2</button>
+        <button data-ck="3" class="btn-glass py-2.5 rounded-xl text-sm font-bold">3</button>
+        <button data-ck="+" class="btn-glass py-2.5 rounded-xl text-xs font-bold accent-text">+</button>
+        <button data-ck="0" class="btn-glass col-span-2 py-2.5 rounded-xl text-sm font-bold">0</button>
+        <button data-ck="." class="btn-glass py-2.5 rounded-xl text-sm font-bold">.</button>
+        <button data-ck="=" class="btn-accent py-2.5 rounded-xl text-sm font-bold">=</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Exam / Goal Countdown -->
+  <div id="countdownModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-sm p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+          العدّاد التنازلي لهدفك القادم
+        </h3>
+        <button data-close-modal="countdownModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="countdownPreviewBox" class="bg-black/35 border border-white/10 rounded-2xl p-4 text-center">
+        <div id="cdTitleDisplay" class="text-xs text-slate-400">لم يتم تحديد هدف بعد</div>
+        <div id="cdValueDisplay" class="text-2xl font-extrabold font-mono-code accent-text mt-1">-- يوم</div>
+      </div>
+      <form id="countdownForm" class="flex flex-col gap-3">
+        <input id="cdTitleInput" type="text" required placeholder="اسم الهدف (مثال: امتحانات الترم)" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        <input id="cdDateInput" type="date" required class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" dir="ltr" />
+        <button type="submit" class="btn-accent py-2.5 rounded-xl text-xs">حفظ العدّاد التنازلي</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Flashcard -->
+  <div id="flashModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-sm p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">إضافة بطاقة مراجعة جديدة</h3>
+        <button data-close-modal="flashModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="flashForm" class="flex flex-col gap-3">
+        <input id="flFront" type="text" required placeholder="الوجه الأمامي (الكلمة أو السؤال)" class="w-full bg-black/35 border border-white/10 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        <textarea id="flBack" rows="3" required placeholder="الوجه الخلفي (المعنى أو الإجابة)" class="w-full bg-black/35 border border-white/10 rounded-xl p-3 text-sm text-white outline-none"></textarea>
+        <button type="submit" class="btn-accent py-2.5 rounded-xl text-xs">إضافة للبطاقات</button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Modal: Install App (PWA) -->
+  <div id="installModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+    <div class="bento-card w-full max-w-md p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-4 h-4 accent-text"></i>
+          تثبيت apu⁷mr OS كتطبيق مستقل
+        </h3>
+        <button data-close-modal="installModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">تقدر تنزّل المتصفح ده كتطبيق مستقل (PWA) يشتغل بملء الشاشة على الموبايل أو التابلت أو الكمبيوتر من غير شريط المتصفح:</p>
+      <div class="flex flex-col gap-2 text-xs bg-black/35 border border-white/10 rounded-2xl p-3.5">
+        <div><strong class="accent-text">على أندرويد وكمبيوتر (Chrome / Edge):</strong> اضغط قائمة المتصفح (⋮) ثم اختر <strong>تثبيت التطبيق / Install app</strong> أو <strong>Add to Home screen</strong>.</div>
+        <div><strong class="accent-text">على آيفون وآيباد (Safari):</strong> اضغط زرار المشاركة (Share) ثم اختر <strong>Add to Home Screen</strong>.</div>
+      </div>
+      <button id="triggerNativeInstallBtn" class="hidden btn-accent py-2.5 rounded-xl text-xs items-center justify-center gap-2">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>تثبيت الآن بضغطة واحدة</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'studyos_pro_max_v2';
+
+      const DEFAULT_STATE = {
+        userName: '',
+        userAge: '',
+        userBio: '',
+        userAvatar: '',
+        theme: 'cyber',
+        blur: 20,
+        starfield: true,
+        workspace: 'study',
+        engine: 'google',
+        sessions: 0,
+        taskFilter: 'all',
+        searchHistory: [],
+        bookmarks: [
+          { id: 'b1', title: 'Google Scholar', url: 'https://scholar.google.com', ws: 'study' },
+          { id: 'b2', title: 'YouTube Edu', url: 'https://www.youtube.com', ws: 'study' },
+          { id: 'b3', title: 'Wikipedia', url: 'https://ar.wikipedia.org', ws: 'study' },
+          { id: 'b4', title: 'Quizlet', url: 'https://quizlet.com', ws: 'study' },
+          { id: 'b12', title: 'Khan Academy', url: 'https://www.khanacademy.org', ws: 'study' },
+          { id: 'b13', title: 'ChatGPT', url: 'https://chatgpt.com', ws: 'study' },
+          { id: 'b14', title: 'Cambridge Dict', url: 'https://dictionary.cambridge.org', ws: 'study' },
+          { id: 'b15', title: 'Notion', url: 'https://www.notion.so', ws: 'study' },
+          { id: 'b5', title: 'GitHub', url: 'https://github.com', ws: 'dev' },
+          { id: 'b6', title: 'MDN Web Docs', url: 'https://developer.mozilla.org', ws: 'dev' },
+          { id: 'b7', title: 'CodePen', url: 'https://codepen.io', ws: 'dev' },
+          { id: 'b8', title: 'Netlify', url: 'https://app.netlify.com', ws: 'dev' },
+          { id: 'b16', title: 'Stack Overflow', url: 'https://stackoverflow.com', ws: 'dev' },
+          { id: 'b17', title: 'Tailwind Docs', url: 'https://tailwindcss.com/docs', ws: 'dev' },
+          { id: 'b9', title: 'Spotify', url: 'https://open.spotify.com', ws: 'chill' },
+          { id: 'b10', title: 'Lofi Girl', url: 'https://www.youtube.com/@LofiGirl', ws: 'chill' },
+          { id: 'b11', title: 'Netflix', url: 'https://www.netflix.com', ws: 'chill' }
+        ],
+        tasks: [
+          { id: 't1', text: 'مراجعة 10 كلمات إنجليزي جديدة', done: false },
+          { id: 't2', text: 'بناء واجهة Bento Grid متجاوبة', done: true }
+        ],
+        countdown: { title: 'هدفي القادم', date: '' },
+        flashcards: [
+          { id: 'f1', front: 'Perseverance (إنجليزي)', back: 'المثابرة والإصرار على تحقيق الهدف رغم الصعوبات', mastered: false },
+          { id: 'f2', front: 'ما الفرق بين let و const في JavaScript؟', back: 'let تسمح بإعادة تعيين القيمة، بينما const ثابتة لا يُعاد تعيينها', mastered: false },
+          { id: 'f3', front: 'إعراب الفعل المضارع بعد (لن / كي / حتى)', back: 'فعل مضارع منصوب وعلامة نصبه الفتحة (أو حذف النون للأفعال الخمسة)', mastered: false }
+        ],
+        snippets: [
+          {
+            id: 's1',
+            title: 'Glassmorphism CSS',
+            tag: 'CSS',
+            body: 'background: rgba(15, 20, 32, 0.6);\nbackdrop-filter: blur(20px);\nborder: 1px solid rgba(255,255,255,0.1);'
+          },
+          {
+            id: 's2',
+            title: 'List Comprehension',
+            tag: 'Python',
+            body: 'squares = [x**2 for x in range(1, 11) if x % 2 == 0]'
+          },
+          {
+            id: 's3',
+            title: 'Resilient (مصطلح إنجليزي)',
+            tag: 'English',
+            body: 'Resilient = مرن / قادر على التعافي بسرعة من الصعوبات'
+          }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      let state = loadState();
+
+      // Starfield Canvas
+      const starCanvas = document.getElementById('starfieldCanvas');
+      const starCtx = starCanvas.getContext('2d');
+      let stars = [];
+      let starAnim = null;
+
+      function initStars() {
+        starCanvas.width = window.innerWidth;
+        starCanvas.height = window.innerHeight;
+        const count = Math.min(75, Math.floor((starCanvas.width * starCanvas.height) / 18000));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * starCanvas.width,
+          y: Math.random() * starCanvas.height,
+          r: Math.random() * 1.4 + 0.4,
+          v: Math.random() * 0.25 + 0.08,
+          a: Math.random() * 0.6 + 0.2
+        }));
+      }
+
+      function drawStars() {
+        if (!state.starfield) {
+          starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+          return;
+        }
+        starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+        for (const s of stars) {
+          s.y -= s.v;
+          if (s.y < 0) { s.y = starCanvas.height; s.x = Math.random() * starCanvas.width; }
+          starCtx.fillStyle = `rgba(255, 255, 255, ${s.a})`;
+          starCtx.beginPath();
+          starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          starCtx.fill();
+        }
+        starAnim = requestAnimationFrame(drawStars);
+      }
+
+      window.addEventListener('resize', initStars);
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+        }, 2400);
+      }
+
+      // Theme & Blur
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.documentElement.style.setProperty('--glass-blur', `${state.blur}px`);
+        document.getElementById('blurSlider').value = state.blur;
+        document.getElementById('blurValLabel').textContent = `${state.blur}px`;
+        document.getElementById('starfieldToggle').checked = state.starfield;
+        starCanvas.style.opacity = state.starfield ? '0.55' : '0';
+        cancelAnimationFrame(starAnim);
+        if (state.starfield) drawStars();
+      }
+
+      // Clock & Greeting
+      function updateClock() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2, '0');
+        const m = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('liveClock').textContent = `${h}:${m}`;
+        document.getElementById('liveDate').textContent = now.toLocaleDateString('ar-EG', {
+          weekday: 'short', day: 'numeric', month: 'short'
+        });
+
+        const hour = now.getHours();
+        const part = hour < 12 ? 'صباح الخير' : hour < 18 ? 'مساء الخير' : 'مساء النور';
+        const name = state.userName ? `يا ${state.userName}` : 'في مساحتك';
+        document.getElementById('greetingText').textContent = `${part} ${name}`;
+
+        const ageEl = document.getElementById('ageBadge');
+        if (state.userAge) {
+          ageEl.textContent = `${state.userAge} سنة`;
+          ageEl.classList.remove('hidden');
+        } else {
+          ageEl.classList.add('hidden');
+        }
+
+        const bioEl = document.getElementById('bioBadge');
+        if (state.userBio) {
+          bioEl.textContent = state.userBio;
+          bioEl.classList.remove('hidden');
+        } else {
+          bioEl.classList.add('hidden');
+        }
+
+        const headerImg = document.getElementById('headerAvatarImg');
+        const headerIcon = document.getElementById('headerAvatarIcon');
+        if (state.userAvatar) {
+          headerImg.src = state.userAvatar;
+          headerImg.classList.remove('hidden');
+          headerIcon.classList.add('hidden');
+        } else {
+          headerImg.classList.add('hidden');
+          headerIcon.classList.remove('hidden');
+        }
+      }
+
+      // Workspaces
+      const WS_LABELS = { study: 'المذاكرة', dev: 'البرمجة', chill: 'الراحة' };
+      function renderWorkspace() {
+        document.querySelectorAll('.ws-btn').forEach(btn => {
+          const active = btn.dataset.ws === state.workspace;
+          btn.classList.toggle('accent-soft-bg', active);
+          btn.classList.toggle('accent-text', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+        document.getElementById('wsBadge').textContent = WS_LABELS[state.workspace] || 'المذاكرة';
+        renderBookmarks();
+      }
+
+      // Search Engine Omnibox + History
+      const ENGINES = {
+        google: q => `https://www.google.com/search?q=${encodeURIComponent(q)}`,
+        youtube: q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
+        github: q => `https://github.com/search?q=${encodeURIComponent(q)}`,
+        wikipedia: q => `https://ar.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}`,
+        mdn: q => `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(q)}`
+      };
+
+      function renderEngines() {
+        document.querySelectorAll('.engine-pill').forEach(pill => {
+          const active = pill.dataset.engine === state.engine;
+          pill.classList.toggle('accent-bg', active);
+          pill.classList.toggle('text-slate-950', active);
+          pill.classList.toggle('bg-white/5', !active);
+          pill.classList.toggle('text-slate-300', !active);
+        });
+      }
+
+      function renderSearchHistory() {
+        const dd = document.getElementById('searchHistoryDropdown');
+        const listEl = document.getElementById('searchHistoryList');
+        if (!state.searchHistory.length) {
+          listEl.innerHTML = `<div class="text-xs text-slate-500 px-2.5 py-2">لا يوجد سجل بحث حتى الآن</div>`;
+          return;
+        }
+        listEl.innerHTML = state.searchHistory.slice(0, 5).map((q, i) => `
+          <button type="button" data-hist-idx="${i}" class="w-full text-right px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-xs text-slate-200 flex items-center gap-2 transition">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span class="truncate">${escapeHtml(q)}</span>
+          </button>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      const omniInput = document.getElementById('omniInput');
+      const historyDropdown = document.getElementById('searchHistoryDropdown');
+
+      omniInput.addEventListener('focus', () => {
+        if (state.searchHistory.length) {
+          renderSearchHistory();
+          historyDropdown.classList.remove('hidden');
+        }
+      });
+
+      document.addEventListener('click', e => {
+        if (!e.target.closest('#omniForm')) historyDropdown.classList.add('hidden');
+      });
+
+      document.getElementById('searchHistoryList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-hist-idx]');
+        if (!btn) return;
+        omniInput.value = state.searchHistory[Number(btn.dataset.histIdx)];
+        historyDropdown.classList.add('hidden');
+        document.getElementById('omniForm').dispatchEvent(new Event('submit'));
+      });
+
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.searchHistory = [];
+        saveState();
+        historyDropdown.classList.add('hidden');
+        showToast('تم مسح سجل البحث');
+      });
+
+      document.getElementById('enginePills').addEventListener('click', e => {
+        const btn = e.target.closest('.engine-pill');
+        if (!btn) return;
+        state.engine = btn.dataset.engine;
+        saveState();
+        renderEngines();
+      });
+
+      document.getElementById('omniForm').addEventListener('submit', e => {
+        e.preventDefault();
+        let raw = omniInput.value.trim();
+        if (!raw) return;
+
+        state.searchHistory = [raw, ...state.searchHistory.filter(x => x !== raw)].slice(0, 8);
+        saveState();
+        historyDropdown.classList.add('hidden');
+
+        if (/^https?:\/\//i.test(raw)) {
+          window.open(raw, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (/^[a-z0-9-]+(\.[a-z]{2,})+(\/.*)?$/i.test(raw) && !raw.includes(' ')) {
+          window.open(`https://${raw}`, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        let targetEngine = state.engine;
+        if (raw.startsWith('yt:')) { targetEngine = 'youtube'; raw = raw.slice(3).trim(); }
+        else if (raw.startsWith('gh:')) { targetEngine = 'github'; raw = raw.slice(3).trim(); }
+        else if (raw.startsWith('g:')) { targetEngine = 'google'; raw = raw.slice(2).trim(); }
+        else if (raw.startsWith('w:')) { targetEngine = 'wikipedia'; raw = raw.slice(2).trim(); }
+
+        window.open(ENGINES[targetEngine](raw), '_blank', 'noopener,noreferrer');
+      });
+
+      // Bookmarks with Real Favicons
+      function renderBookmarks() {
+        const grid = document.getElementById('bookmarksGrid');
+        const list = state.bookmarks.filter(b => b.ws === state.workspace);
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">مفيش روابط في المساحة دي لسه. اضغط "إضافة رابط" لإضافة مواقعك!</div>`;
+          return;
+        }
+        grid.innerHTML = list.map(bm => {
+          let host = '';
+          try { host = new URL(bm.url).hostname.replace('www.', ''); } catch { host = bm.url; }
+          const letter = bm.title.trim().charAt(0).toUpperCase();
+          const faviconUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+          return `
+            <div class="bm-card group relative bg-black/30 border border-white/10 rounded-2xl p-3.5 flex flex-col gap-2">
+              <button data-del-bm="${bm.id}" class="opacity-0 group-hover:opacity-100 absolute top-2 left-2 p-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/40 transition" title="حذف">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+              <a href="${bm.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl accent-soft-bg border border-white/10 flex items-center justify-center font-bold text-sm accent-text shrink-0 overflow-hidden">
+                  <img src="${faviconUrl}" alt="${escapeHtml(bm.title)}" class="w-5 h-5 object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                  <span class="hidden items-center justify-center w-full h-full">${letter}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${escapeHtml(bm.title)}</div>
+                  <div class="text-[10px] text-slate-400 truncate" dir="ltr">${escapeHtml(host)}</div>
+                </div>
+              </a>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      document.getElementById('bookmarksGrid').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-bm]');
+        if (!delBtn) return;
+        state.bookmarks = state.bookmarks.filter(b => b.id !== delBtn.dataset.delBm);
+        saveState();
+        renderBookmarks();
+        showToast('تم حذف الرابط');
+      });
+
+      // Tasks & Analytics Sync
+      function renderTasks() {
+        const listEl = document.getElementById('tasksList');
+        document.querySelectorAll('.tfilter-btn').forEach(btn => {
+          const active = btn.dataset.tfilter === state.taskFilter;
+          btn.classList.toggle('accent-soft-bg', active);
+          btn.classList.toggle('accent-text', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+
+        const total = state.tasks.length;
+        const doneCount = state.tasks.filter(t => t.done).length;
+        const pct = total ? Math.round((doneCount / total) * 100) : 0;
+        document.getElementById('taskProgressText').textContent = `${doneCount}/${total}`;
+        document.getElementById('taskProgressBar').style.width = `${pct}%`;
+        document.getElementById('statTaskRate').textContent = `${pct}%`;
+
+        const filtered = state.tasks.filter(t => {
+          if (state.taskFilter === 'active') return !t.done;
+          if (state.taskFilter === 'done') return t.done;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<li class="text-center py-6 text-xs text-slate-400">لا توجد مهام هنا حالياً</li>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(t => `
+          <li class="flex items-center justify-between gap-2 bg-black/25 border border-white/5 rounded-xl px-3 py-2.5 group">
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" data-toggle-task="${t.id}" ${t.done ? 'checked' : ''} class="w-4 h-4 rounded accent-sky-400 cursor-pointer shrink-0" />
+              <span class="text-xs sm:text-sm truncate ${t.done ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(t.text)}</span>
+            </label>
+            <button data-del-task="${t.id}" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-400 transition p-1">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </li>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      document.getElementById('taskForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('taskInput');
+        const text = input.value.trim();
+        if (!text) return;
+        state.tasks.unshift({ id: 't' + Date.now(), text, done: false });
+        input.value = '';
+        saveState();
+        renderTasks();
+      });
+
+      document.getElementById('tasksList').addEventListener('change', e => {
+        const cb = e.target.closest('[data-toggle-task]');
+        if (!cb) return;
+        const item = state.tasks.find(t => t.id === cb.dataset.toggleTask);
+        if (item) {
+          item.done = cb.checked;
+          saveState();
+          renderTasks();
+        }
+      });
+
+      document.getElementById('tasksList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-del-task]');
+        if (!btn) return;
+        state.tasks = state.tasks.filter(t => t.id !== btn.dataset.delTask);
+        saveState();
+        renderTasks();
+      });
+
+      document.querySelectorAll('.tfilter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.taskFilter = btn.dataset.tfilter;
+          saveState();
+          renderTasks();
+        });
+      });
+
+      // Snippets Vault
+      function renderSnippets() {
+        const q = document.getElementById('snippetSearch').value.trim().toLowerCase();
+        const container = document.getElementById('snippetsList');
+        const filtered = state.snippets.filter(s =>
+          s.title.toLowerCase().includes(q) ||
+          s.tag.toLowerCase().includes(q) ||
+          s.body.toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">مفيش نتائج مطابقة في الخزنة</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(sn => `
+          <div class="bg-black/30 border border-white/10 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 group">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md accent-soft-bg accent-text">${escapeHtml(sn.tag)}</span>
+                <h4 class="text-xs font-bold text-white mt-1.5 truncate">${escapeHtml(sn.title)}</h4>
+              </div>
+              <div class="flex items-center gap-1">
+                <button data-copy-sn="${sn.id}" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 transition" title="نسخ">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-del-sn="${sn.id}" class="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/35 text-rose-300 transition" title="حذف">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <pre class="text-[11px] text-slate-300 font-mono-code bg-black/40 rounded-xl p-2.5 overflow-x-auto whitespace-pre-wrap break-words m-0" dir="ltr">${escapeHtml(sn.body)}</pre>
+          </div>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      document.getElementById('snippetSearch').addEventListener('input', renderSnippets);
+
+      document.getElementById('snippetsList').addEventListener('click', e => {
+        const copyBtn = e.target.closest('[data-copy-sn]');
+        if (copyBtn) {
+          const item = state.snippets.find(s => s.id === copyBtn.dataset.copySn);
+          if (item) copyText(item.body);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-sn]');
+        if (delBtn) {
+          state.snippets = state.snippets.filter(s => s.id !== delBtn.dataset.delSn);
+          saveState();
+          renderSnippets();
+          showToast('تم حذف الملاحظة');
+        }
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('تم النسخ للحافظة!')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('تم النسخ للحافظة!'); } catch {}
+        document.body.removeChild(ta);
+      }
+
+      // Pomodoro Timer
+      const POMO_MODES = { focus: 25 * 60, short: 5 * 60, long: 15 * 60 };
+      let pomoMode = 'focus';
+      let pomoTotal = POMO_MODES.focus;
+      let pomoLeft = POMO_MODES.focus;
+      let pomoRunning = false;
+      let pomoInterval = null;
+      const CIRCUMFERENCE = 2 * Math.PI * 70;
+
+      function renderTimer() {
+        const m = String(Math.floor(pomoLeft / 60)).padStart(2, '0');
+        const s = String(pomoLeft % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+        const offset = CIRCUMFERENCE * (1 - pomoLeft / pomoTotal);
+        document.getElementById('timerRing').style.strokeDashoffset = offset;
+        document.getElementById('sessionsCount').textContent = state.sessions;
+        document.getElementById('statFocusMins').textContent = `${state.sessions * 25} د`;
+
+        document.querySelectorAll('.pomo-mode-btn').forEach(btn => {
+          const active = btn.dataset.pomo === pomoMode;
+          btn.classList.toggle('accent-soft-bg', active);
+          btn.classList.toggle('accent-text', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+
+        const toggleBtn = document.getElementById('timerToggleBtn');
+        toggleBtn.innerHTML = pomoRunning
+          ? '<i data-lucide="pause" class="w-4 h-4"></i><span>إيقاف مؤقت</span>'
+          : '<i data-lucide="play" class="w-4 h-4"></i><span>ابدأ</span>';
+        lucide.createIcons();
+      }
+
+      function setPomoMode(mode) {
+        clearInterval(pomoInterval);
+        pomoRunning = false;
+        pomoMode = mode;
+        pomoTotal = POMO_MODES[mode];
+        pomoLeft = pomoTotal;
+        document.getElementById('timerStatus').textContent = mode === 'focus' ? 'وقت التركيز' : 'وقت الراحة';
+        renderTimer();
+      }
+
+      document.querySelectorAll('.pomo-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setPomoMode(btn.dataset.pomo));
+      });
+
+      document.getElementById('timerToggleBtn').addEventListener('click', () => {
+        if (pomoRunning) {
+          clearInterval(pomoInterval);
+          pomoRunning = false;
+          document.getElementById('timerStatus').textContent = 'متوقف مؤقتاً';
+          renderTimer();
+          return;
+        }
+        pomoRunning = true;
+        document.getElementById('timerStatus').textContent = pomoMode === 'focus' ? 'جلسة تركيز شغالة...' : 'استمتع بالراحة';
+        renderTimer();
+        clearInterval(pomoInterval);
+        pomoInterval = setInterval(() => {
+          pomoLeft--;
+          if (pomoLeft <= 0) {
+            clearInterval(pomoInterval);
+            pomoRunning = false;
+            playBellChime();
+            if (pomoMode === 'focus') {
+              state.sessions++;
+              saveState();
+              showToast('عاش! خلصت جلسة تركيز كاملة 🔥');
+            } else {
+              showToast('انتهت الراحة، جاهز نرجع نركز؟');
+            }
+            pomoLeft = pomoTotal;
+          }
+          renderTimer();
+        }, 1000);
+      });
+
+      document.getElementById('timerResetBtn').addEventListener('click', () => setPomoMode(pomoMode));
+
+      // Real Nature Recordings Audio Engine (Google Sound Library)
+      let audioCtx = null;
+      let currentSound = 'off';
+      const natureAudio = document.getElementById('natureAudio');
+      natureAudio.volume = 0.55;
+
+      const NATURE_TRACKS = {
+        rain: {
+          name: 'مطر حقيقي هادئ',
+          url: 'https://actions.google.com/sounds/v1/weather/light_rain.ogg'
+        },
+        birds: {
+          name: 'عصافير وغابة طبيعية',
+          url: 'https://actions.google.com/sounds/v1/ambiences/spring_day_forest.ogg'
+        },
+        waves: {
+          name: 'أمواج بحر طبيعية',
+          url: 'https://actions.google.com/sounds/v1/water/waves_crashing_on_rock_beach.ogg'
+        }
+      };
+
+      function stopSound() {
+        natureAudio.pause();
+        natureAudio.currentTime = 0;
+        currentSound = 'off';
+        renderSoundButtons();
+      }
+
+      function playAmbientSound(type) {
+        if (type === 'off') {
+          stopSound();
+          document.getElementById('soundLabel').textContent = 'صامت';
+          return;
+        }
+        const track = NATURE_TRACKS[type];
+        if (!track) return;
+
+        currentSound = type;
+        renderSoundButtons();
+        document.getElementById('soundLabel').textContent = 'جاري تحميل الصوت...';
+
+        natureAudio.src = track.url;
+        natureAudio.volume = parseFloat(document.getElementById('soundVolume').value);
+        natureAudio.play().then(() => {
+          document.getElementById('soundLabel').textContent = track.name;
+        }).catch(() => {
+          document.getElementById('soundLabel').textContent = 'اضغط مرة أخرى للتشغيل';
+        });
+      }
+
+      natureAudio.addEventListener('error', () => {
+        document.getElementById('soundLabel').textContent = 'تعذر تحميل الصوت — تحقق من الإنترنت';
+      });
+
+      function renderSoundButtons() {
+        document.querySelectorAll('.sound-btn').forEach(btn => {
+          const active = btn.dataset.sound === currentSound;
+          btn.classList.toggle('accent-soft-bg', active);
+          btn.classList.toggle('accent-text', active);
+          btn.classList.toggle('border-sky-400/50', active);
+        });
+      }
+
+      document.querySelectorAll('.sound-btn').forEach(btn => {
+        btn.addEventListener('click', () => playAmbientSound(btn.dataset.sound));
+      });
+
+      document.getElementById('soundVolume').addEventListener('input', e => {
+        natureAudio.volume = parseFloat(e.target.value);
+      });
+
+      // Zen Mode Toggle
+      function toggleZenMode() {
+        const isZen = document.body.classList.toggle('zen-active');
+        document.getElementById('zenLabel').textContent = isZen ? 'خروج من Zen' : 'Zen';
+        showToast(isZen ? 'تم تفعيل وضع التركيز الكامل' : 'تمت العودة للوضع الكامل');
+      }
+
+      document.getElementById('zenModeBtn').addEventListener('click', toggleZenMode);
+
+      // Modals Control
+      function openModal(id) {
+        const m = document.getElementById(id);
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', e => {
+          if (e.target === backdrop) closeModal(backdrop.id);
+        });
+      });
+
+      // Header & Modal Buttons
+      document.querySelectorAll('.ws-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.workspace = btn.dataset.ws;
+          saveState();
+          renderWorkspace();
+        });
+      });
+
+      document.getElementById('openThemeBtn').addEventListener('click', () => openModal('themeModal'));
+      document.getElementById('openBackupBtn').addEventListener('click', () => openModal('backupModal'));
+      document.getElementById('openShortcutsBtn').addEventListener('click', () => openModal('shortcutsModal'));
+      let tempAvatar = '';
+      function updateAvatarPreview(src) {
+        const img = document.getElementById('previewAvatarImg');
+        const icon = document.getElementById('previewAvatarIcon');
+        if (src) {
+          img.src = src;
+          img.classList.remove('hidden');
+          icon.classList.add('hidden');
+        } else {
+          img.classList.add('hidden');
+          icon.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('openProfileBtn').addEventListener('click', () => {
+        document.getElementById('profileNameInput').value = state.userName || '';
+        document.getElementById('profileAgeInput').value = state.userAge || '';
+        document.getElementById('profileBioInput').value = state.userBio || '';
+        document.getElementById('profileAvatarUrl').value = state.userAvatar && state.userAvatar.startsWith('http') ? state.userAvatar : '';
+        tempAvatar = state.userAvatar || '';
+        updateAvatarPreview(tempAvatar);
+        openModal('profileModal');
+      });
+
+      document.getElementById('profileAvatarFile').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const size = 160;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const minDim = Math.min(img.width, img.height);
+            const sx = (img.width - minDim) / 2;
+            const sy = (img.height - minDim) / 2;
+            ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+            tempAvatar = canvas.toDataURL('image/jpeg', 0.85);
+            document.getElementById('profileAvatarUrl').value = '';
+            updateAvatarPreview(tempAvatar);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('profileAvatarUrl').addEventListener('input', e => {
+        const val = e.target.value.trim();
+        tempAvatar = val;
+        updateAvatarPreview(tempAvatar);
+      });
+
+      document.getElementById('removeAvatarBtn').addEventListener('click', () => {
+        tempAvatar = '';
+        document.getElementById('profileAvatarUrl').value = '';
+        document.getElementById('profileAvatarFile').value = '';
+        updateAvatarPreview('');
+      });
+      document.getElementById('openAddBookmarkBtn').addEventListener('click', () => {
+        document.getElementById('bmWs').value = state.workspace;
+        openModal('bookmarkModal');
+      });
+      document.getElementById('openAddSnippetBtn').addEventListener('click', () => openModal('snippetModal'));
+
+      // Theme Studio handlers
+      document.querySelectorAll('.theme-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.setTheme;
+          saveState();
+          applyTheme();
+          showToast('تم تغيير الثيم');
+        });
+      });
+
+      document.getElementById('blurSlider').addEventListener('input', e => {
+        state.blur = Number(e.target.value);
+        saveState();
+        applyTheme();
+      });
+
+      document.getElementById('starfieldToggle').addEventListener('change', e => {
+        state.starfield = e.target.checked;
+        saveState();
+        applyTheme();
+      });
+
+      // Forms
+      document.getElementById('profileForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.userName = document.getElementById('profileNameInput').value.trim();
+        state.userAge = document.getElementById('profileAgeInput').value.trim();
+        state.userBio = document.getElementById('profileBioInput').value.trim();
+        state.userAvatar = tempAvatar;
+        saveState();
+        updateClock();
+        closeModal('profileModal');
+        showToast('تم تحديث ملفك الشخصي بنجاح');
+      });
+
+      document.getElementById('bookmarkForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('bmTitle').value.trim();
+        const url = document.getElementById('bmUrl').value.trim();
+        const ws = document.getElementById('bmWs').value;
+        if (!title || !url) return;
+        state.bookmarks.push({ id: 'b' + Date.now(), title, url, ws });
+        saveState();
+        renderWorkspace();
+        e.target.reset();
+        closeModal('bookmarkModal');
+        showToast('تمت إضافة الرابط');
+      });
+
+      document.getElementById('snippetForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('snTitle').value.trim();
+        const tag = document.getElementById('snTag').value.trim();
+        const body = document.getElementById('snBody').value.trim();
+        if (!title || !body) return;
+        state.snippets.unshift({ id: 's' + Date.now(), title, tag, body });
+        saveState();
+        renderSnippets();
+        e.target.reset();
+        closeModal('snippetModal');
+        showToast('تم الحفظ في الخزنة');
+      });
+
+      // Backup Export / Import
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'apu7mr-os-backup.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('تم تحميل النسخة الاحتياطية');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+            saveState();
+            initAll();
+            closeModal('backupModal');
+            showToast('تمت استعادة البيانات بنجاح!');
+          } catch {
+            showToast('ملف غير صالح');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Command Palette
+      function openCommandPalette() {
+        openModal('cmdModal');
+        const input = document.getElementById('cmdInput');
+        input.value = '';
+        renderCommands('');
+        setTimeout(() => input.focus(), 50);
+      }
+
+      function renderCommands(q) {
+        const query = q.trim().toLowerCase();
+        const actions = [
+          { label: 'تفعيل / إغلاق وضع التركيز (Zen Mode)', icon: 'maximize-2', run: toggleZenMode },
+          { label: 'فتح الآلة الحاسبة السريعة', icon: 'calculator', run: () => openModal('calcModal') },
+          { label: 'ضبط العدّاد التنازلي للامتحان أو الهدف', icon: 'calendar-clock', run: () => openModal('countdownModal') },
+          { label: 'التبديل لمساحة المذاكرة', icon: 'book-open', run: () => { state.workspace = 'study'; saveState(); renderWorkspace(); } },
+          { label: 'التبديل لمساحة البرمجة', icon: 'code-2', run: () => { state.workspace = 'dev'; saveState(); renderWorkspace(); } },
+          { label: 'التبديل لمساحة الراحة', icon: 'headphones', run: () => { state.workspace = 'chill'; saveState(); renderWorkspace(); } },
+          { label: 'تغيير الثيم: Obsidian Cyber', icon: 'palette', run: () => { state.theme = 'cyber'; saveState(); applyTheme(); } },
+          { label: 'تغيير الثيم: Royal Gold', icon: 'palette', run: () => { state.theme = 'royal'; saveState(); applyTheme(); } },
+          { label: 'تغيير الثيم: Aurora Glass', icon: 'palette', run: () => { state.theme = 'aurora'; saveState(); applyTheme(); } },
+          { label: 'تغيير الثيم: Crimson Night', icon: 'palette', run: () => { state.theme = 'crimson'; saveState(); applyTheme(); } },
+          { label: 'تشغيل صوت المطر للتركيز', icon: 'cloud-rain', run: () => playAmbientSound('rain') },
+          { label: 'تشغيل صوت العصافير للتركيز', icon: 'bird', run: () => playAmbientSound('birds') },
+          { label: 'إيقاف صوت التركيز', icon: 'volume-x', run: () => playAmbientSound('off') },
+          ...state.bookmarks.map(b => ({
+            label: `فتح: ${b.title}`,
+            icon: 'external-link',
+            run: () => window.open(b.url, '_blank', 'noopener,noreferrer')
+          }))
+        ];
+
+        const filtered = actions.filter(a => a.label.toLowerCase().includes(query));
+        const resEl = document.getElementById('cmdResults');
+        resEl.innerHTML = filtered.slice(0, 8).map((a, idx) => `
+          <button data-cmd-idx="${idx}" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-white/10 text-xs sm:text-sm flex items-center gap-2.5 transition">
+            <i data-lucide="${a.icon}" class="w-4 h-4 accent-text"></i>
+            <span>${escapeHtml(a.label)}</span>
+          </button>
+        `).join('');
+        lucide.createIcons();
+
+        resEl.querySelectorAll('[data-cmd-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            filtered[Number(btn.dataset.cmdIdx)].run();
+            closeModal('cmdModal');
+          });
+        });
+      }
+
+      document.getElementById('openCmdBtn').addEventListener('click', openCommandPalette);
+      document.getElementById('cmdInput').addEventListener('input', e => renderCommands(e.target.value));
+
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openCommandPalette();
+        } else if (e.altKey && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          toggleZenMode();
+        } else if (e.altKey && e.key.toLowerCase() === 'c') {
+          e.preventDefault();
+          openModal('calcModal');
+        } else if (e.key === 'Escape') {
+          ['cmdModal', 'themeModal', 'profileModal', 'bookmarkModal', 'snippetModal', 'backupModal', 'shortcutsModal', 'calcModal', 'countdownModal', 'flashModal', 'installModal'].forEach(closeModal);
+        }
+      });
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+
+      // Quran Calm Player & Study Duas
+      const SURAHS = [
+        { num: 94, pad: '094', name: 'سورة الشرح', desc: 'انشراح الصدر' },
+        { num: 93, pad: '093', name: 'سورة الضحى', desc: 'طمأنينة وهدوء' },
+        { num: 55, pad: '055', name: 'سورة الرحمن', desc: 'سكينة وتركيز' },
+        { num: 67, pad: '067', name: 'سورة الملك', desc: 'تلاوة هادئة' },
+        { num: 36, pad: '036', name: 'سورة يس', desc: 'تيسير الأمور' },
+        { num: 1,  pad: '001', name: 'سورة الفاتحة', desc: 'فاتحة الخير' }
+      ];
+
+      const DUAS = [
+        {
+          id: 'start',
+          label: 'بداية المذاكرة',
+          title: 'دعاء قبل البدء في المذاكرة',
+          text: 'اللهم إني أسألك فهم النبيين، وحفظ المرسلين، والملائكة المقربين، اللهم اجعل ألسنتنا عامرة بذكرك، وقلوبنا بخشيتك، وأسرارنا بطاعتك، إنك على كل شيء قدير.'
+        },
+        {
+          id: 'forget',
+          label: 'عند النسيان',
+          title: 'دعاء عند نسيان المعلومة',
+          text: 'اللهم يا جامع الناس ليوم لا ريب فيه، اجمع عليّ ضالتي، وردّ إليّ ما نسيت، وافتح لي فتوح العارفين بحكمتك.'
+        },
+        {
+          id: 'focus',
+          label: 'للفهم والتركيز',
+          title: 'دعاء انشراح الصدر وتيسير الفهم',
+          text: 'ربِّ اشرح لي صدري، ويسّر لي أمري، واحلل عقدةً من لساني يفقهوا قولي. اللهم لا سهل إلا ما جعلته سهلاً، وأنت تجعل الحزن إذا شئت سهلاً.'
+        },
+        {
+          id: 'exam',
+          label: 'قبل الامتحان',
+          title: 'دعاء التوفيق وتثبيت الحفظ',
+          text: 'اللهم إني توكلت عليك، وسلمت أمري إليك، لا ملجأ ولا منجى منك إلا إليك. ربِّ أدخلني مدخل صدق وأخرجني مخرج صدق واجعل لي من لدنك سلطاناً نصيراً.'
+        },
+        {
+          id: 'finish',
+          label: 'بعد المذاكرة',
+          title: 'دعاء بعد الانتهاء من المذاكرة',
+          text: 'اللهم إني أستودعك ما قرأت وما حفظت وما تعلّمت، فردّه إليّ عند حاجتي إليه، إنك على كل شيء قدير، وحسبنا الله ونعم الوكيل.'
+        }
+      ];
+
+      let currentSurahIdx = 0;
+      let quranLoop = false;
+      let quranFallbackUsed = false;
+      const qAudio = document.getElementById('quranAudio');
+      qAudio.volume = 0.55;
+
+      function getSurahUrl(surah, useFallback) {
+        return useFallback
+          ? `https://server8.mp3quran.net/afs/${surah.pad}.mp3`
+          : `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${surah.num}.mp3`;
+      }
+
+      function renderSurahList() {
+        const el = document.getElementById('surahList');
+        el.innerHTML = SURAHS.map((sr, i) => {
+          const active = i === currentSurahIdx;
+          return `
+            <button data-surah-idx="${i}" class="text-right px-3 py-2 rounded-xl border transition flex flex-col gap-0.5 ${active ? 'accent-soft-bg border-sky-400/50' : 'bg-black/25 border-white/10 hover:bg-white/10'}">
+              <span class="text-xs font-bold ${active ? 'accent-text' : 'text-white'}">${sr.name}</span>
+              <span class="text-[10px] text-slate-400">${sr.desc}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function updateQuranPlayIcon() {
+        const btn = document.getElementById('quranPlayBtn');
+        btn.innerHTML = qAudio.paused
+          ? '<i data-lucide="play" class="w-4 h-4"></i>'
+          : '<i data-lucide="pause" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+
+      function loadSurah(idx, autoPlay) {
+        currentSurahIdx = idx;
+        quranFallbackUsed = false;
+        const sr = SURAHS[idx];
+        document.getElementById('quranCurrentTitle').textContent = sr.name;
+        document.getElementById('quranStatusText').textContent = autoPlay ? 'جاري التحميل...' : 'جاهز للتشغيل';
+        qAudio.src = getSurahUrl(sr, false);
+        renderSurahList();
+        if (autoPlay) {
+          qAudio.play().then(() => {
+            document.getElementById('quranStatusText').textContent = 'تلاوة هادئة قيد التشغيل...';
+            updateQuranPlayIcon();
+          }).catch(() => {
+            document.getElementById('quranStatusText').textContent = 'اضغط تشغيل مرة أخرى';
+            updateQuranPlayIcon();
+          });
+        } else {
+          updateQuranPlayIcon();
+        }
+      }
+
+      document.getElementById('surahList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-surah-idx]');
+        if (!btn) return;
+        loadSurah(Number(btn.dataset.surahIdx), true);
+      });
+
+      document.getElementById('quranPlayBtn').addEventListener('click', () => {
+        if (!qAudio.src) {
+          loadSurah(currentSurahIdx, true);
+          return;
+        }
+        if (qAudio.paused) {
+          document.getElementById('quranStatusText').textContent = 'جاري التشغيل...';
+          qAudio.play().then(() => {
+            document.getElementById('quranStatusText').textContent = 'تلاوة هادئة قيد التشغيل...';
+            updateQuranPlayIcon();
+          }).catch(() => {
+            document.getElementById('quranStatusText').textContent = 'تعذر تشغيل الصوت حالياً';
+          });
+        } else {
+          qAudio.pause();
+          document.getElementById('quranStatusText').textContent = 'متوقف مؤقتاً';
+          updateQuranPlayIcon();
+        }
+      });
+
+      qAudio.addEventListener('error', () => {
+        if (!quranFallbackUsed) {
+          quranFallbackUsed = true;
+          qAudio.src = getSurahUrl(SURAHS[currentSurahIdx], true);
+          qAudio.play().catch(() => {
+            document.getElementById('quranStatusText').textContent = 'تأكد من اتصالك بالإنترنت لتشغيل التلاوة';
+            updateQuranPlayIcon();
+          });
+        } else {
+          document.getElementById('quranStatusText').textContent = 'تعذر تحميل التلاوة — جرّب بعد النشر أو تحقق من الإنترنت';
+          updateQuranPlayIcon();
+        }
+      });
+
+      qAudio.addEventListener('timeupdate', () => {
+        const cur = qAudio.currentTime || 0;
+        const dur = qAudio.duration || 0;
+        const m = String(Math.floor(cur / 60)).padStart(2, '0');
+        const sec = String(Math.floor(cur % 60)).padStart(2, '0');
+        document.getElementById('quranTime').textContent = `${m}:${sec}`;
+        if (dur > 0) {
+          document.getElementById('quranSeek').value = Math.round((cur / dur) * 100);
+        }
+      });
+
+      qAudio.addEventListener('ended', () => {
+        if (quranLoop) {
+          qAudio.currentTime = 0;
+          qAudio.play();
+        } else {
+          document.getElementById('quranStatusText').textContent = 'انتهت التلاوة';
+          updateQuranPlayIcon();
+        }
+      });
+
+      document.getElementById('quranSeek').addEventListener('input', e => {
+        if (qAudio.duration) {
+          qAudio.currentTime = (Number(e.target.value) / 100) * qAudio.duration;
+        }
+      });
+
+      document.getElementById('quranVolume').addEventListener('input', e => {
+        qAudio.volume = parseFloat(e.target.value);
+      });
+
+      document.getElementById('quranLoopBtn').addEventListener('click', () => {
+        quranLoop = !quranLoop;
+        const btn = document.getElementById('quranLoopBtn');
+        btn.classList.toggle('accent-soft-bg', quranLoop);
+        btn.classList.toggle('accent-text', quranLoop);
+        showToast(quranLoop ? 'تم تفعيل تكرار السورة' : 'تم إيقاف التكرار');
+      });
+
+      // Duas Controller
+      let currentDuaIdx = 0;
+      function renderDuas() {
+        const tabsEl = document.getElementById('duaTabs');
+        tabsEl.innerHTML = DUAS.map((d, i) => {
+          const active = i === currentDuaIdx;
+          return `<button data-dua-idx="${i}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${active ? 'accent-bg text-slate-950' : 'bg-white/5 text-slate-300 hover:bg-white/10'}">${d.label}</button>`;
+        }).join('');
+        const activeDua = DUAS[currentDuaIdx];
+        document.getElementById('duaText').textContent = activeDua.text;
+        document.getElementById('duaTitleLabel').textContent = activeDua.title;
+      }
+
+      document.getElementById('duaTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-dua-idx]');
+        if (!btn) return;
+        currentDuaIdx = Number(btn.dataset.duaIdx);
+        renderDuas();
+      });
+
+      document.getElementById('nextDuaBtn').addEventListener('click', () => {
+        currentDuaIdx = (currentDuaIdx + 1) % DUAS.length;
+        renderDuas();
+      });
+
+      document.getElementById('prevDuaBtn').addEventListener('click', () => {
+        currentDuaIdx = (currentDuaIdx - 1 + DUAS.length) % DUAS.length;
+        renderDuas();
+      });
+
+      document.getElementById('copyDuaBtn').addEventListener('click', () => {
+        copyText(DUAS[currentDuaIdx].text);
+      });
+
+
+      // Gentle Bell Chime via Web Audio API
+      function playBellChime() {
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          if (!audioCtx) audioCtx = new AudioContext();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            g.gain.setValueAtTime(0.001, now + i * 0.14);
+            g.gain.linearRampToValueAtTime(0.14, now + i * 0.14 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.9);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.95);
+          });
+        } catch {}
+      }
+
+      // Exam / Goal Countdown
+      function renderCountdown() {
+        const hdr = document.getElementById('headerCountdownText');
+        const cdTitle = document.getElementById('cdTitleDisplay');
+        const cdVal = document.getElementById('cdValueDisplay');
+        if (!state.countdown || !state.countdown.date) {
+          hdr.textContent = 'تحديد هدف';
+          cdTitle.textContent = 'لم يتم تحديد موعد هدف أو امتحان بعد';
+          cdVal.textContent = '-- يوم';
+          return;
+        }
+        const target = new Date(state.countdown.date + 'T00:00:00');
+        const diffMs = target - new Date();
+        const days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+        const label = state.countdown.title || 'هدفك القادم';
+        hdr.textContent = days === 0 ? `${label}: اليوم!` : `${days} يوم • ${label}`;
+        cdTitle.textContent = label;
+        cdVal.textContent = days === 0 ? 'اليوم هو الموعد! بالتوفيق' : `متبقي ${days} يوم`;
+      }
+
+      document.getElementById('openCountdownBtn').addEventListener('click', () => {
+        document.getElementById('cdTitleInput').value = (state.countdown && state.countdown.title) || '';
+        document.getElementById('cdDateInput').value = (state.countdown && state.countdown.date) || '';
+        renderCountdown();
+        openModal('countdownModal');
+      });
+
+      document.getElementById('countdownForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.countdown = {
+          title: document.getElementById('cdTitleInput').value.trim(),
+          date: document.getElementById('cdDateInput').value
+        };
+        saveState();
+        renderCountdown();
+        closeModal('countdownModal');
+        showToast('تم حفظ العدّاد التنازلي');
+      });
+
+      // Card 4 Tabs (Vault vs Flashcards)
+      let activeC4Tab = 'vault';
+      let flashIdx = 0;
+      let flashFlipped = false;
+
+      function renderC4Tabs() {
+        document.querySelectorAll('.c4-tab-btn').forEach(btn => {
+          const active = btn.dataset.c4tab === activeC4Tab;
+          btn.classList.toggle('accent-soft-bg', active);
+          btn.classList.toggle('accent-text', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+        const isVault = activeC4Tab === 'vault';
+        document.getElementById('snippetsList').classList.toggle('hidden', !isVault);
+        document.getElementById('vaultControls').classList.toggle('hidden', !isVault);
+        document.getElementById('flashcardsView').classList.toggle('hidden', isVault);
+        document.getElementById('flashcardsView').classList.toggle('flex', !isVault);
+        document.getElementById('flashControls').classList.toggle('hidden', isVault);
+        document.getElementById('flashControls').classList.toggle('flex', !isVault);
+        if (!isVault) renderFlashcard();
+      }
+
+      document.querySelectorAll('.c4-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeC4Tab = btn.dataset.c4tab;
+          renderC4Tabs();
+        });
+      });
+
+      function renderFlashcard() {
+        const cards = state.flashcards || [];
+        const counter = document.getElementById('flashCounter');
+        const content = document.getElementById('flashCardContent');
+        const badge = document.getElementById('flashSideBadge');
+        if (!cards.length) {
+          counter.textContent = '0/0';
+          badge.textContent = 'فارغ';
+          content.textContent = 'أضف أول بطاقة مراجعة عشان تبدأ تذاكر بيها!';
+          return;
+        }
+        flashIdx = ((flashIdx % cards.length) + cards.length) % cards.length;
+        const card = cards[flashIdx];
+        counter.textContent = `${flashIdx + 1}/${cards.length}`;
+        badge.textContent = flashFlipped ? 'الإجابة / المعنى' : (card.mastered ? 'محفوظة ✓' : 'السؤال / الكلمة');
+        content.textContent = flashFlipped ? card.back : card.front;
+      }
+
+      document.getElementById('flashCardBox').addEventListener('click', () => {
+        if (!state.flashcards.length) return;
+        flashFlipped = !flashFlipped;
+        renderFlashcard();
+      });
+
+      document.getElementById('flashNextBtn').addEventListener('click', () => {
+        flashIdx++;
+        flashFlipped = false;
+        renderFlashcard();
+      });
+
+      document.getElementById('flashPrevBtn').addEventListener('click', () => {
+        flashIdx--;
+        flashFlipped = false;
+        renderFlashcard();
+      });
+
+      document.getElementById('flashMasterBtn').addEventListener('click', () => {
+        if (!state.flashcards.length) return;
+        state.flashcards[flashIdx].mastered = !state.flashcards[flashIdx].mastered;
+        saveState();
+        renderFlashcard();
+        showToast(state.flashcards[flashIdx].mastered ? 'عاش! تم تعليمها كمحفوظة' : 'تمت إعادتها للمراجعة');
+      });
+
+      document.getElementById('flashDelBtn').addEventListener('click', () => {
+        if (!state.flashcards.length) return;
+        state.flashcards.splice(flashIdx, 1);
+        flashFlipped = false;
+        saveState();
+        renderFlashcard();
+        showToast('تم حذف البطاقة');
+      });
+
+      document.getElementById('openAddFlashBtn').addEventListener('click', () => openModal('flashModal'));
+      document.getElementById('flashForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const front = document.getElementById('flFront').value.trim();
+        const back = document.getElementById('flBack').value.trim();
+        if (!front || !back) return;
+        state.flashcards.unshift({ id: 'f' + Date.now(), front, back, mastered: false });
+        flashIdx = 0;
+        flashFlipped = false;
+        saveState();
+        renderFlashcard();
+        e.target.reset();
+        closeModal('flashModal');
+        showToast('تمت إضافة البطاقة');
+      });
+
+      // Quick Calculator
+      let calcStr = '';
+      function renderCalc(res) {
+        document.getElementById('calcExpr').textContent = calcStr;
+        document.getElementById('calcDisplay').textContent = res !== undefined ? res : (calcStr || '0');
+      }
+
+      document.getElementById('openCalcBtn').addEventListener('click', () => openModal('calcModal'));
+      document.getElementById('calcKeys').addEventListener('click', e => {
+        const btn = e.target.closest('[data-ck]');
+        if (!btn) return;
+        const k = btn.dataset.ck;
+        if (k === 'C') { calcStr = ''; renderCalc('0'); return; }
+        if (k === 'DEL') { calcStr = calcStr.slice(0, -1); renderCalc(); return; }
+        if (k === '=') {
+          if (!calcStr) return;
+          try {
+            if (!/^[0-9+\-*/.%() ]+$/.test(calcStr)) throw new Error('invalid');
+            const val = Function(`"use strict"; return (${calcStr.replace(/%/g, '/100')})`)();
+            const formatted = Number.isFinite(val) ? String(Number(val.toFixed(6))) : 'خطأ';
+            calcStr = formatted === 'خطأ' ? '' : formatted;
+            renderCalc(formatted);
+          } catch {
+            renderCalc('خطأ');
+            calcStr = '';
+          }
+          return;
+        }
+        calcStr += k;
+        renderCalc();
+      });
+
+
+      // PWA Install Handler
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const nativeBtn = document.getElementById('triggerNativeInstallBtn');
+        nativeBtn.classList.remove('hidden');
+        nativeBtn.classList.add('flex');
+      });
+
+      document.getElementById('installAppBtn').addEventListener('click', () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(choice => {
+            if (choice.outcome === 'accepted') showToast('جاري تثبيت apu⁷mr OS كتطبيق على جهازك!');
+            deferredPrompt = null;
+          });
+        } else {
+          openModal('installModal');
+        }
+      });
+
+      document.getElementById('triggerNativeInstallBtn').addEventListener('click', () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          closeModal('installModal');
+        });
+      });
+
+      function initAll() {
+        initStars();
+        applyTheme();
+        updateClock();
+        renderWorkspace();
+        renderEngines();
+        renderTasks();
+        renderSnippets();
+        renderTimer();
+        renderSoundButtons();
+        renderSurahList();
+        renderDuas();
+        renderCountdown();
+        renderC4Tabs();
+        lucide.createIcons();
+      }
+
+      initAll();
+      setInterval(updateClock, 15000);
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
